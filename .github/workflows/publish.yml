@@ -1,0 +1,128 @@
+name: TakPulse Publisher
+
+# زمان‌بندی‌ها به وقت UTC هستند؛ تهران = UTC+03:30 (بدون ساعت تابستانی)
+on:
+  schedule:
+    - cron: '30 4 * * *'   # 08:00 تهران — خبر روز AI
+    - cron: '0 7 * * *'    # 10:30 تهران — نکته سخت‌افزار
+    - cron: '30 9 * * *'   # 13:00 تهران — آموزش شبکه
+    - cron: '30 12 * * *'  # 16:00 تهران — آموزش اصلی
+    - cron: '30 16 * * *'  # 20:00 تهران — تعامل
+    - cron: '30 14 * * 5'  # جمعه 18:00 تهران — گزارش هفتگی
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'ستون برای اجرای دستی'
+        required: true
+        type: choice
+        options:
+          - ai_news
+          - hardware_tip
+          - network_101
+          - tutorial
+          - engagement
+          - weekly_report
+      dry_run:
+        description: 'فقط تولید، بدون انتشار در کانال'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: takpulse-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+
+      - name: نصب پایتون
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: نصب وابستگی‌ها
+        run: pip install -r requirements.txt
+
+      - name: تعیین نوبت
+        id: slot
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          INPUT_SLOT: ${{ inputs.slot }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            slot="$INPUT_SLOT"
+            dry="$INPUT_DRY"
+          else
+            case "$CRON" in
+              "30 4 * * *") slot="ai_news" ;;
+              "0 7 * * *") slot="hardware_tip" ;;
+              "30 9 * * *") slot="network_101" ;;
+              "30 12 * * *") slot="tutorial" ;;
+              "30 16 * * *") slot="engagement" ;;
+              "30 14 * * 5") slot="weekly_report" ;;
+              *) echo "کران ناشناخته: $CRON"; exit 1 ;;
+            esac
+            dry="false"
+          fi
+          echo "slot=$slot" >> "$GITHUB_OUTPUT"
+          echo "dry=$dry" >> "$GITHUB_OUTPUT"
+          echo "نوبت: $slot | فقط تولید: $dry"
+
+      - name: دریافت اخبار AI (فقط برای ai_news)
+        if: steps.slot.outputs.slot == 'ai_news'
+        run: python news_fetch.py --out news_context.txt
+
+      - name: تولید و انتشار
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHANNEL_ID: '@TakPulseIR'
+          TELEGRAM_API_BASE: 'https://dawn-waterfall-8923.dokhtarjan-baba.workers.dev'
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: '@cf/openai/gpt-oss-120b'
+          LLM_FALLBACK_MODELS: '@cf/zai-org/glm-4.7-flash,@cf/google/gemma-4-26b-a4b-it'
+          LLM_AUTH: 'true'
+          LLM_EXTRA_BODY: '{"reasoning_effort":"low"}'
+          TZ: 'Asia/Tehran'
+          AUTO_PUBLISH: 'true'
+          CHANNEL_HANDLE: '@TakPulse'
+          SLOT: ${{ steps.slot.outputs.slot }}
+          DRY_RUN: ${{ steps.slot.outputs.dry }}
+        run: |
+          args=(--slot "$SLOT" --strict)
+          if [ "$SLOT" = "ai_news" ] && [ -s news_context.txt ]; then
+            args+=(--context-file news_context.txt)
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python run_once.py "${args[@]}"
+
+      - name: ذخیره وضعیت در مخزن
+        if: always()
+        run: |
+          if [ ! -d .git ]; then
+            echo "مخزن دریافت نشده بود؛ ذخیره وضعیت انجام نشد."
+            exit 0
+          fi
+          git config user.name "TakPulse Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "تغییری در وضعیت نبود."
+          else
+            git commit -m "state: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
