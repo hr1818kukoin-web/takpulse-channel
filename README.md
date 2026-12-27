@@ -15,9 +15,11 @@ code/
 ├── agents.py             # ایجنت‌های D1..D4 + برنامه‌ریز A1 + تعامل E1 + گزارش A6
 ├── manager.py            # ایجنت مدیر: کنترل کیفیت + اجرای نوبت‌ها + جلوگیری از تکرار
 ├── telegram_publish.py   # sendMessage / sendPhoto / sendPoll + ثبت در data/published.json
-├── scheduler.py          # زمان‌بند دائمی (APScheduler، منطقه تهران)
-└── run_once.py           # اجرای یک‌باره برای تست
+├── scheduler.py          # زمان‌بند دائمی محلی (APScheduler، منطقه تهران)
+├── run_once.py           # اجرای یک‌باره برای تست و اجرای زمان‌بندی‌شده
+├── news_fetch.py         # دریافت اخبار AI از فیدهای RSS برای ستون ai_news
 ├── check_llm.py          # تست سریع اتصال مدل زبانی
+└── .github/workflows/publish.yml  # اجرای ابری رایگان روی GitHub Actions طبق تقویم
 ```
 
 ## نصب و راه‌اندازی (قدم ۳ تا ۵ سند)
@@ -77,7 +79,8 @@ python scheduler.py
 
 - طول متن در بازه مجاز هر ستون (بر اساس پرامپت‌ها با کمی رواداری)
 - وجود هشتگ ستون (به‌صورت خودکار هم در صورت نبود اضافه می‌شود)
-- وجود لینک منبع برای پست خبری
+- وجود لینک منبع برای پست خبری؛ لینک باید عیناً یکی از لینک‌های منابع خبری ورودی باشد و لینک نمونه/جعلی رد می‌شود
+- برای `ai_news` بدون منبع خبری ورودی چیزی منتشر نمی‌شود
 - وجود دعوت به تعامل (سؤال) در پایان پست
 
 اگر بعد از یک بار اصلاح هنوز ایرادی باشد، پست در `output/` ذخیره می‌شود ولی منتشر **نمی‌شود** (وضعیت `needs_review`).
@@ -138,15 +141,49 @@ LLM_EXTRA_BODY={"reasoning_effort":"low"}
 - ❌ مسدود/غیرقابل استفاده از ایران: Groq، OpenRouter، Cerebras، Google Gemini (سیاست رسمی)، GitHub Models (از ۳۰ ژوئیه ۲۰۲۶ تعطیل شد)، NVIDIA NIM (ثبت‌نام مسدود)، Mistral API رایگان (پلن Experiment دیگر API رایگان ندارد).
 - با `LLM_AUTH=false` هدر Authorization فرستاده نمی‌شود و `LLM_API_KEY` لازم نیست (درگاه‌های بدون کلید).
 
+## اجرای ابری رایگان با GitHub Actions (بدون نیاز به روشن بودن سیستم)
+
+فایل `.github/workflows/publish.yml` همان تقویم انتشار را روی سرورهای GitHub اجرا می‌کند. GitHub Actions برای مخزن‌های **عمومی (Public)** رایگان و بدون سقف دقیقه است و به کارت بانکی نیاز ندارد؛ اجرای زمان‌بندی‌شده (`schedule`) در مخزن‌های خصوصی حساب رایگان غیرفعال است، پس مخزن باید Public باشد. کد عمومی می‌شود ولی توکن‌ها فقط در **Secrets** مخزن نگه‌داری می‌شوند و در کد نیستند.
+
+### زمان‌بندی (UTC؛ تهران = UTC+03:30)
+
+| UTC | تهران | ستون |
+|---|---|---|
+| `30 4 * * *` | ۰۸:۰۰ | `ai_news` (با دریافت RSS) |
+| `0 7 * * *` | ۱۰:۳۰ | `hardware_tip` |
+| `30 9 * * *` | ۱۳:۰۰ | `network_101` |
+| `30 12 * * *` | ۱۶:۰۰ | `tutorial` |
+| `30 16 * * *` | ۲۰:۰۰ | `engagement` |
+| `30 14 * * 5` | جمعه ۱۸:۰۰ | `weekly_report` |
+
+### راه‌اندازی یک‌باره
+
+1. یک مخزن **Public** در GitHub بسازید (نام پیشنهادی: `takpulse-channel`) و این پوشه (`code/`) را با برنچ `main` به آن push کنید.
+2. در **Settings → Secrets and variables → Actions** این ۳ Secret را بسازید:
+   - `TELEGRAM_BOT_TOKEN` — توکن ربات
+   - `LLM_API_KEY` — توکن Cloudflare Workers AI
+   - `LLM_BASE_URL` — آدرس `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1`
+3. تمام تنظیمات غیرحساس (مدل، مدل‌های جایگزین، `LLM_EXTRA_BODY`، `CHANNEL_ID`، `TELEGRAM_API_BASE`، `CHANNEL_HANDLE`) به‌صورت ثابت در خود workflow نوشته شده‌اند؛ برای تغییر، همان فایل را ویرایش کنید.
+4. اجرای دستی تست: تب **Actions** → **TakPulse Publisher** → **Run workflow**؛ ستون را انتخاب کنید و برای تست بدون انتشار `dry_run` را تیک بزنید.
+
+### نکات مهم
+
+- **ذخیره وضعیت**: بعد از هر اجرا، تغییرات `data/` (`published.json`، `topics.json`، `plans/`) توسط ربات به مخزن commit می‌شود تا ضدتکرار و برنامه‌ریزی بین روزها حفظ شود. همین commitها باعث می‌شوند GitHub پس از ۶۰ روز بی‌فعالیتی، workflow زمان‌بندی‌شده را غیرفعال نکند.
+- **تأخیر cron**: GitHub ممکن است اجرای زمان‌بندی‌شده را چند دقیقه (گاهی بیشتر در ساعات شلوغ) به تأخیر بیندازد.
+- **اخبار `ai_news`**: قبل از این نوبت، `news_fetch.py` فیدهای TechCrunch AI، The Verge AI، Ars Technica و MIT Technology Review را می‌خواند و فایل `news_context.txt` را می‌سازد. اگر هیچ فیدی در دسترس نباشد، نوبت خبر اجرا نمی‌شود (چیزی بی‌منبع منتشر نمی‌شود). فیدهای دلخواه: `NEWS_FEEDS` از طریق `--feeds` یا ویرایش `DEFAULT_FEEDS` در `news_fetch.py`.
+- **خروجی محلی**: `output/` در مخزن ذخیره نمی‌شود؛ آرشیو نهایی هر پست در خود کانال است. `news_context.txt` هم موقتی است.
+- **اجرای دستی از ترمینال با gh**: `gh workflow run publish.yml -f slot=tutorial -f dry_run=true`
+- مخزن باید Public باشد و در **Settings → Actions → General → Workflow permissions** گزینهٔ Read and write permissions (یا همان `permissions: contents: write` در workflow) اجازهٔ commit ربات را بدهد.
+
 ## نکات و گام‌های بعدی (بخش ۸ سند)
 
 1. **ایجنت Visual**: تولید خودکار کاور و ارسال با `sendPhoto` (تابع `send_photo` آماده است).
-2. **ایجنت رصد اخبار (RSS/جستجو)**: `ai_news` بدون ورودی خبری واقعی، خبر نمی‌سازد؛ فعلاً با `--context-file` یا `--topic` منابع خبری را بدهید تا بعداً اتصال RSS اضافه شود.
+2. **ایجنت رصد اخبار (RSS/جستجو)**: اتصال RSS برای `ai_news` از طریق `news_fetch.py` انجام شد؛ گام بعدی می‌تواند افزودن منابع فارسی/بیشتر یا فیلتر موضوعی هوشمند باشد.
 3. **ایجنت پاسخگویی** به کامنت‌های کانال
 4. **داشبورد آمار** (دریافت آمار واقعی کانال از Bot API)
 5. **آرشیو و بازنشر هوشمند** پست‌های پربازدید بعد از ۳۰ روز
 
-## اجرای دائمی با cron سیستمی (جایگزین scheduler.py)
+## اجرای دائمی روی سرور شخصی (جایگزین GitHub Actions)
 
 ```cron
 45 7 * * * cd /opt/channel-bot && .venv/bin/python scheduler.py >> logs/run.log 2>&1
