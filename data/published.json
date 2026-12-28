@@ -14,5 +14,13 @@
     "kind": "text",
     "message_id": 6,
     "published_at": "2026-12-28T15:56:46"
+  },
+  "f445d552368a8849e9068179": {
+    "column": "tutorial",
+    "title": "آموزش اصلی (AI/برنامه‌نویسی)",
+    "date": "2026-12-29",
+    "kind": "text",
+    "message_id": 7,
+    "published_at": "2026-12-29T02:25:28"
   }
 }
