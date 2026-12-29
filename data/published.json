@@ -62,5 +62,13 @@
     "kind": "text",
     "message_id": 12,
     "published_at": "2026-12-29T23:52:31"
+  },
+  "03ce9abdf2a948d7107cc2c8": {
+    "column": "engagement",
+    "title": "تعامل",
+    "date": "2026-12-30",
+    "kind": "poll",
+    "message_id": 13,
+    "published_at": "2026-12-30T01:48:47"
   }
 }
