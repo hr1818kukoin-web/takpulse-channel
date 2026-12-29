@@ -68,5 +68,10 @@
     "date": "2026-12-29",
     "column": "network_101",
     "topic": "مفهوم Service Mesh در معماری میکروسرویس‌ها"
+  },
+  {
+    "date": "2026-12-29",
+    "column": "tutorial",
+    "topic": "ایجاد یک وب‌سایت استاتیک با Next.js 14 و استقرار روی Vercel با استفاده از Edge Functions"
   }
 ]
