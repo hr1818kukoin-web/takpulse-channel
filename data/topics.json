@@ -63,5 +63,10 @@
     "date": "2026-12-29",
     "column": "hardware_tip",
     "topic": "بهینه‌سازی مصرف انرژی رَسِرهای گرافیکی جدیده با استفاده از گام‌به‌گام Power Management"
+  },
+  {
+    "date": "2026-12-29",
+    "column": "network_101",
+    "topic": "مفهوم Service Mesh در معماری میکروسرویس‌ها"
   }
 ]
