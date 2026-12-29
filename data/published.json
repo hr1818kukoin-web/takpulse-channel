@@ -30,5 +30,13 @@
     "kind": "poll",
     "message_id": 8,
     "published_at": "2026-12-29T04:12:31"
+  },
+  "22d4784ee9ef0b5aa9a77d87": {
+    "column": "ai_news",
+    "title": "خبر روز AI",
+    "date": "2026-12-29",
+    "kind": "text",
+    "message_id": 9,
+    "published_at": "2026-12-29T16:26:25"
   }
 }
