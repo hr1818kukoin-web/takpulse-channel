@@ -88,5 +88,10 @@
     "date": "2026-12-30",
     "column": "network_101",
     "topic": "مقدمه‌ای بر پروتکل IPv6 Segment Routing (SR) و نقش آن در شبکه‌های سرویس‌گرا"
+  },
+  {
+    "date": "2026-12-30",
+    "column": "tutorial",
+    "topic": "ایجاد یک ابزار خط فرمان (CLI) برای مدیریت پروژه‌های Docker با Go و Cobra"
   }
 ]
