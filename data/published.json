@@ -110,5 +110,13 @@
     "kind": "text",
     "message_id": 20,
     "published_at": "2026-12-31T16:08:02"
+  },
+  "49441bc994f2ac52983da076": {
+    "column": "hardware_tip",
+    "title": "نکته سخت‌افزار",
+    "date": "2026-12-31",
+    "kind": "text",
+    "message_id": 21,
+    "published_at": "2026-12-31T18:29:12"
   }
 }
