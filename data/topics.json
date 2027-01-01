@@ -123,5 +123,10 @@
     "date": "2027-01-01",
     "column": "hardware_tip",
     "topic": "راهنمای نصب و پیکربندی حافظه‌های هارد دیسک NVMe PCIe 5.0 برای حداکثر throughput در سرورهای کوچک"
+  },
+  {
+    "date": "2027-01-01",
+    "column": "network_101",
+    "topic": "مفهوم Intent‑Based Networking (IBN) و چگونگی خودکارسازی سیاست‌های امنیتی بر پایه هدف کسب‌وکار"
   }
 ]
